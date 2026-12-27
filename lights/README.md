@@ -35,9 +35,10 @@ In this repository: Settings, Pages, Deploy from a branch, pick the branch and `
 
 This hosts the app and its relay together on your own free account. The relay is `worker.js`.
 
-1. Make a free account at dash.cloudflare.com.
-2. Create a Worker by importing a Git repository, and pick this one.
-3. Set the branch, and set the root directory to `lights`. The deploy command is `npx wrangler deploy`.
+1. Make a free account at dash.cloudflare.com, then tap Create app and import this repository from GitHub.
+2. Project name `houselights`, build command empty, deploy command `npx wrangler deploy`, path (root directory) `lights`.
+3. The first build uses the `main` branch. If this folder isn't on `main`, that build fails: go to Settings, Build, and set
+   the production branch to the one that has it. The next push to that branch starts a new build.
 4. Open the `workers.dev` address it gives you in Safari, then Share, Add to Home Screen.
 
 Use the Home Screen icon, not a Safari tab: Safari may delete a site's saved data after a week without a visit.
