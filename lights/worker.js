@@ -1,11 +1,10 @@
-// Serves the app and relays its calls to three light-maker clouds that don't
-// document browser access. It stores and logs nothing: the keys arrive with each
+// Serves the app and relays its calls to Philips Hue and Tuya, whose clouds
+// can't be relied on to answer a web page directly. It stores and logs nothing: the keys arrive with each
 // request from your phone and go only to the maker they belong to.
 
 const TUYA = /^\/v1\.0\/(token|iot-01\/associated-users\/devices|iot-03\/devices\/[\w-]+\/(functions|status|commands))$/;
 
 const ROUTES = {
-  'openapi.api.govee.com': /^\/router\/api\/v1\/(user\/devices|device\/(state|control))$/,
   'api.meethue.com': /^\/(v2\/oauth2\/token|route\/api|route\/api\/0\/config|route\/clip\/v2\/resource\/(light|device|zigbee_connectivity)(\/[\w-]+)?)$/,
   'openapi.tuyaus.com': TUYA,
   'openapi-ueaz.tuyaus.com': TUYA,
@@ -15,10 +14,9 @@ const ROUTES = {
   'openapi.tuyacn.com': TUYA,
 };
 
-const SEND = ['authorization', 'content-type', 'accept', 'govee-api-key', 'hue-application-key',
+const SEND = ['authorization', 'content-type', 'accept', 'hue-application-key',
   'client_id', 'sign', 't', 'sign_method', 'access_token'];
-const RETURN = ['content-type', 'retry-after', 'x-ratelimit-remaining', 'x-ratelimit-reset',
-  'api-ratelimit-remaining', 'api-ratelimit-reset'];
+const RETURN = ['content-type', 'retry-after', 'x-ratelimit-remaining', 'x-ratelimit-reset'];
 
 const json = (status, body) => new Response(JSON.stringify(body), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },

@@ -8,15 +8,15 @@ export const SYSTEMS = [
     fields: [{ id: 'token', label: 'Personal access token', secret: true }],
   },
   {
-    id: 'govee', name: 'Govee', reach: 'relay', softRelay: true, connect: true,
-    why: 'Free personal API key. Govee doesn’t document web-page access, so calls go through your relay. Models Govee hasn’t opened to its API won’t be listed.',
+    id: 'govee', name: 'Govee', reach: 'web', connect: true,
+    why: 'Govee’s cloud accepts calls from web pages, using a free personal API key. Models Govee hasn’t opened to its API won’t be listed.',
     steps: ['In the Govee Home app: Profile, then Settings, then Apply for API Key. Govee emails you the key.', 'Paste it below.'],
     fields: [{ id: 'key', label: 'Govee API key', secret: true }],
   },
   {
     id: 'hue', name: 'Philips Hue', reach: 'relay', connect: true,
     why: 'Safari can’t talk to the Bridge on your Wi-Fi from a secure page, so this uses Hue’s own cloud. You need a Hue Bridge that is linked to your Hue account; Bluetooth-only bulbs won’t work.',
-    steps: ['Make a free account at <a href="https://developers.meethue.com/my-apps/" target="_blank" rel="noopener">developers.meethue.com</a> and add a Remote Hue API app.', 'Use this callback address: <code id="cb"></code> <button class="link" data-act="copycb">Copy</button>', 'Paste the ClientId and ClientSecret below. You’ll then approve access on Philips’ page.'],
+    steps: ['Not sure you have a Bridge? On your home Wi-Fi, open <a href="https://discovery.meethue.com/" target="_blank" rel="noopener">Philips’ Bridge finder</a>. An empty <code>[]</code> means none was found.', 'Make a free account at <a href="https://developers.meethue.com/my-apps/" target="_blank" rel="noopener">developers.meethue.com</a> and add a Remote Hue API app.', 'Use this callback address: <code id="cb"></code> <button class="link" data-act="copycb">Copy</button>', 'Paste the ClientId and ClientSecret below. You’ll then approve access on Philips’ page.'],
     fields: [{ id: 'clientId', label: 'ClientId' }, { id: 'secret', label: 'ClientSecret', secret: true }],
     submit: 'Continue to Philips Hue',
   },

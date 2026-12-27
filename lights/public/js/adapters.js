@@ -161,7 +161,7 @@ export class Govee {
 
   async req(path, payload) {
     const r = await call('Govee', 'https://openapi.api.govee.com/router/api/v1' + path, {
-      method: payload ? 'POST' : 'GET', useRelay: relay.available,
+      method: payload ? 'POST' : 'GET',
       headers: { 'Govee-API-Key': this.key, 'Content-Type': 'application/json' },
       body: payload && JSON.stringify({ requestId: crypto.randomUUID(), payload }),
     });

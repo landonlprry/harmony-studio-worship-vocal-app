@@ -20,7 +20,7 @@ await new Promise((r) => srv.on('listening', r));
 const base = 'http://localhost:' + srv.address().port + '/';
 const br = await chromium.launch(), ctx = await br.newContext({ ...devices['iPhone 13'] }), page = await ctx.newPage();
 const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/401/.test(m.text())) errs.push(m.text()); });
-await ctx.route('https://api.lifx.com/**', async (r) => {
+for (const maker of ['https://api.lifx.com/**', 'https://openapi.api.govee.com/**']) await ctx.route(maker, async (r) => {
   const q = r.request(), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
   if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
   const a = await cloud.fetch(q.url(), { method: q.method(), headers: q.headers(), body: q.postData() });

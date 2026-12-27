@@ -11,7 +11,7 @@ const save = (k, v) => { try { v == null ? localStorage.removeItem('hl.' + k) : 
 const creds = load('creds', {});
 const conn = {}; // provider -> { status: 'connecting'|'connected'|'error', msg, skipped, at }
 const draft = {};
-let view = 'lights', openLight = null, openSystem = null, hueScan = null, toastTimer, wake, busy = false;
+let view = 'lights', openLight = null, openSystem = null, toastTimer, wake, busy = false;
 let chosen = null; // Set of keys for effects; null = every ready light
 const fx = { kind: 'rainbow', lap: 60, spread: true, every: 10, to: 5, mins: 5, thenOff: false, delay: 60, action: 'off', h: 300, ...load('fx', {}) };
 
@@ -172,7 +172,7 @@ function verdict(s) {
   if (c?.status === 'error') return ['Not connected', 'bad'];
   if (s.reach === 'local') return ['Not from a browser', 'mute'];
   if (s.reach === 'server') return ['Needs a home server', 'mute'];
-  if (s.reach === 'relay' && !relay.available && !s.softRelay) return ['Needs the relay', 'mute'];
+  if (s.reach === 'relay' && !relay.available) return ['Needs the relay', 'mute'];
   return ['Ready to connect', ''];
 }
 function foundLight(l) {
@@ -190,12 +190,10 @@ function systemBody(s) {
       <div class="pair">${ls.length > 1 ? `<button class="quiet" data-act="approveall" data-s="${s.id}">Allow all</button>` : ''}<button class="quiet danger" data-act="disconnect" data-s="${s.id}">Disconnect</button></div>`;
   }
   if (!s.connect) return `<p>${s.why}</p><p class="alt"><b>Free alternative</b> ${s.instead}</p>`;
-  const blocked = s.reach === 'relay' && !relay.available && !s.softRelay;
+  const blocked = s.reach === 'relay' && !relay.available;
   return `<p>${s.why}</p>
     ${c?.status === 'error' ? `<p class="err" role="alert">${esc(c.msg)}</p>` : ''}
-    ${s.id === 'hue' ? `<button class="quiet" data-act="huescan">Look for a Hue Bridge on this Wi-Fi</button>${hueScan ? `<p class="note">${esc(hueScan)}</p>` : ''}` : ''}
     ${blocked ? '<p class="alt"><b>Relay not found</b> This copy of the app is on a plain web host. Host it on your own free Cloudflare account to connect this system; the setup guide has the steps.</p>' : `
-    ${s.softRelay && !relay.available ? '<p class="note">No relay found, so this will call Govee directly. It may be refused.</p>' : ''}
     <ol>${s.steps.map((t) => `<li>${t}</li>`).join('')}</ol>
     <form data-s="${s.id}" autocomplete="off">${s.fields.map((f) => { const id = `${s.id}-${f.id}`; return `<label class="lab" for="${id}">${f.label}</label>${f.options ? `<select id="${id}" name="${f.id}">${f.options.map(([v, t]) => `<option value="${v}" ${draft[id] === v ? 'selected' : ''}>${t}</option>`).join('')}</select>` : `<input id="${id}" name="${f.id}" type="${f.secret ? 'password' : 'text'}" value="${esc(draft[id])}" placeholder="${f.placeholder || ''}" required autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">`}`; }).join('')}
       <label class="check"><input type="checkbox" id="${s.id}-keep" ${draft[s.id + '-keep'] === false ? '' : 'checked'}> Remember on this iPhone</label>
@@ -271,17 +269,6 @@ const ACTS = {
   approveall: (el) => { for (const l of lights()) if (l.provider === el.dataset.s && l.identified) engine.approved.add(l.key); save('approved', [...engine.approved]); },
   disconnect: (el) => disconnect(el.dataset.s),
   copycb: async () => { try { await navigator.clipboard.writeText(callback()); toast('Copied.'); } catch { toast('Couldn’t copy. Press and hold the address instead.', true); } },
-  huescan: async () => {
-    hueScan = 'Asking Philips’ discovery service…'; render();
-    try {
-      const r = await fetch('https://discovery.meethue.com/', { credentials: 'omit', signal: AbortSignal.timeout(15000) });
-      if (r.status === 429) hueScan = 'Philips limits how often this can be used. Try again in 15 minutes.';
-      else {
-        const l = await r.json();
-        hueScan = !r.ok || !Array.isArray(l) ? 'Philips’ discovery service returned an error.' : l.length ? `Found ${count(l.length, 'Hue Bridge')}: ${l.map((b) => `…${String(b.id).slice(-6)} at ${b.internalipaddress}`).join(', ')}. It isn’t connected yet; finish the steps below.` : 'Philips reports no Hue Bridge on this internet connection. Turn off cellular data or a VPN and try again.';
-      }
-    } catch { hueScan = 'Couldn’t reach Philips’ discovery service from this browser.'; }
-  },
   fx: (el) => { const { n, v } = el.dataset; fx[n] = typeof fx[n] === 'number' ? +v : v; save('fx', fx); },
   pick: (el) => { chosen ??= new Set(ready().map((l) => l.key)); chosen.has(el.dataset.k) ? chosen.delete(el.dataset.k) : chosen.add(el.dataset.k); },
   go: () => {

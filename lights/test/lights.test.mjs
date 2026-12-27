@@ -148,7 +148,7 @@ test('the relay refuses other sites, hosts, paths and methods', async () => {
   assert.equal(await hit('/relay/health', {}), 403);
   assert.equal(await hit('/relay/health', { 'sec-fetch-site': 'cross-site' }), 403);
   assert.equal(await hit('/relay/health', { 'sec-fetch-site': 'same-origin', origin: 'https://evil.test' }), 403);
-  for (const p of ['example.com/', '192.168.1.1/api', 'constructor/x', 'openapi.tuyaus.com/v1.0/devices/x/reset-factory', 'api.meethue.com/route/api/0/lights', 'openapi.api.govee.com/router/api/v1/../../x']) assert.equal(await hit('/relay/' + p), 403, p);
+  for (const p of ['example.com/', '192.168.1.1/api', 'constructor/x', 'openapi.tuyaus.com/v1.0/devices/x/reset-factory', 'api.meethue.com/route/api/0/lights', 'openapi.api.govee.com/router/api/v1/user/devices', 'api.meethue.com/route/api/../../x']) assert.equal(await hit('/relay/' + p), 403, p);
   assert.equal(await hit('/relay/api.meethue.com/route/clip/v2/resource/light', undefined, 'DELETE'), 405);
   assert.equal(s.cloud.log.length, 0);
 });

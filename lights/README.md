@@ -8,7 +8,7 @@ Studio and lives entirely in this folder.
 | System | From Safari? | How |
 | --- | --- | --- |
 | LIFX | Yes | LIFX's cloud API officially supports web pages. Free personal token. |
-| Govee | Yes, with the relay | Free personal API key. Only models Govee has opened to its API. |
+| Govee | Yes | Its cloud API answers web pages. Free personal API key. Only models Govee has opened to its API. |
 | Philips Hue | Yes, with the relay | Hue's cloud API and a free developer account. Needs a Hue Bridge linked to your Hue account. |
 | Tuya, Smart Life | Yes, with the relay | Free Tuya developer project. The free trial has a monthly limit and needs renewing. |
 | Nanoleaf | No | Local network only, over plain http, which Safari blocks from a secure page. |
@@ -22,11 +22,16 @@ have an always-on computer at home, the free Home Assistant software can control
 Home Assistant.
 
 A web page can't scan your Wi-Fi. "Discovery" here means the maker listing the lights on the account you signed in to,
-plus Philips' own service that reports a Hue Bridge on your internet connection.
+plus a link to Philips' own page that reports a Hue Bridge on your internet connection.
 
 ## Put it on your iPhone
 
-### Everything (LIFX, Govee, Hue, Tuya): Cloudflare Workers
+### LIFX and Govee (simplest): GitHub Pages
+
+In this repository: Settings, Pages, Deploy from a branch, pick the branch and `/ (root)`. The app will be at
+`https://<owner>.github.io/<repo>/lights/public/`. There is no relay there, so Hue and Tuya can't connect.
+
+### LIFX, Govee, Philips Hue and Tuya: Cloudflare Workers
 
 This hosts the app and its relay together on your own free account. The relay is `worker.js`.
 
@@ -34,11 +39,6 @@ This hosts the app and its relay together on your own free account. The relay is
 2. Create a Worker by importing a Git repository, and pick this one.
 3. Set the branch, and set the root directory to `lights`. The deploy command is `npx wrangler deploy`.
 4. Open the `workers.dev` address it gives you in Safari, then Share, Add to Home Screen.
-
-### LIFX only: GitHub Pages
-
-In this repository: Settings, Pages, Deploy from a branch, pick the branch and `/ (root)`. The app will be at
-`https://<owner>.github.io/<repo>/lights/public/`. There is no relay there, so Hue and Tuya can't connect and Govee may not.
 
 Use the Home Screen icon, not a Safari tab: Safari may delete a site's saved data after a week without a visit.
 
@@ -65,4 +65,5 @@ Use the Home Screen icon, not a Safari tab: Safari may delete a site's saved dat
 ## Tests
 
 `npm test` checks the adapters, safety rules, effects, restore and relay. `node test/ui.mjs shots` drives the whole app in an
-iPhone-sized browser (needs Playwright). Both use stand-in clouds in `test/cloud.mjs`; the app itself has no demo mode.
+iPhone-sized browser (needs Playwright). Both use stand-in
+clouds in `test/cloud.mjs`; the app itself has no demo mode.
