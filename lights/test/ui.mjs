@@ -1,0 +1,55 @@
+// Drives the real app in an iPhone-sized browser against the fake clouds. node test/ui.mjs <shots-dir>
+import http from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+import worker from '../worker.js';
+import { makeCloud } from './cloud.mjs';
+const { chromium, devices } = createRequire(import.meta.url)('playwright');
+const out = process.argv[2] || './shots'; await mkdir(out, { recursive: true });
+const cloud = makeCloud(); globalThis.fetch = cloud.fetch;
+const type = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webmanifest: 'application/manifest+json' };
+const env = { ASSETS: { fetch: async (r) => { let p = new URL(r.url).pathname; if (p === '/') p = '/index.html'; try { return new Response(await readFile(new URL('../public' + p, import.meta.url)), { headers: { 'content-type': type[p.split('.').pop()] } }); } catch { return new Response('', { status: 404 }); } } } };
+const srv = http.createServer(async (q, s) => {
+  const b = []; for await (const x of q) b.push(x);
+  const h = Object.fromEntries(Object.entries(q.headers).filter(([k]) => !['host', 'connection', 'content-length'].includes(k)));
+  const r = await worker.fetch(new Request('http://localhost:' + srv.address().port + q.url, { method: q.method, headers: h, body: b.length ? Buffer.concat(b) : undefined }), env);
+  s.writeHead(r.status, Object.fromEntries(r.headers)); s.end(Buffer.from(await r.arrayBuffer()));
+}).listen(0);
+await new Promise((r) => srv.on('listening', r));
+const base = 'http://localhost:' + srv.address().port + '/';
+const br = await chromium.launch(), ctx = await br.newContext({ ...devices['iPhone 13'] }), page = await ctx.newPage();
+const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/401/.test(m.text())) errs.push(m.text()); });
+await ctx.route('https://api.lifx.com/**', async (r) => {
+  const q = r.request(), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+  const a = await cloud.fetch(q.url(), { method: q.method(), headers: q.headers(), body: q.postData() });
+  r.fulfill({ status: a.status, headers: { ...cors, 'content-type': 'application/json' }, body: await a.text() });
+});
+await ctx.route('https://api.meethue.com/v2/oauth2/authorize**', (r) => { const s = new URL(r.request().url()).searchParams.get('state'); r.fulfill({ status: 302, headers: { location: `${base}?code=code&state=${s}` } }); });
+const shot = async (n) => { await page.waitForTimeout(300); const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(w <= 0, n + ' overflows'); await page.screenshot({ path: `${out}/${n}.png` }); };
+const tab = (n) => page.click(`nav >> text="${n}"`), sys = (n) => page.click(`.sys:has-text("${n}")`);
+await page.goto(base); await page.waitForSelector('.empty'); await shot('1-empty');
+await tab('Connect'); await shot('2-connect'); await sys('WiZ'); await page.locator('.sys:has-text("WiZ")').scrollIntoViewIfNeeded(); await shot('3-unsupported');
+await sys('LIFX'); await page.fill('#lifx-token', 'bad'); await page.click('form .main'); await page.waitForSelector('.err'); assert.equal(await page.inputValue('#lifx-token'), 'bad'); await shot('4-bad-key');
+await page.fill('#lifx-token', 'good'); await page.click('form .main'); await page.waitForSelector('.body li'); 
+assert.equal(await page.isDisabled('.body li:has-text("Mystery") .sw'), true);
+await page.click('text="Allow all"'); await page.waitForTimeout(3200); await page.evaluate(() => scrollTo(0, 0)); await shot('5-approve');
+await sys('Philips Hue'); await page.fill('#hue-clientId', 'cid'); await page.fill('#hue-secret', 'sec'); await page.click('form .main');
+await page.waitForSelector('.body li:has-text("Porch")'); assert.ok(!page.url().includes('code')); await page.click('.body li .sw');
+await sys('Govee'); await page.fill('#govee-key', 'good'); await page.click('form .main'); await page.click('.body li:has-text("Desk") .sw');
+await tab('Lights'); await page.waitForTimeout(3200); assert.equal(await page.locator('.light').count(), 5); await page.click('.who:has-text("Bookshelf")'); await shot('6-lights');
+const box = await page.locator('.pad').boundingBox(); await page.mouse.click(box.x + box.width * 0.33, box.y + 5); await page.waitForTimeout(700);
+assert.ok(Math.abs(cloud.lifx[1].color.hue - 119) < 3, 'picker sent green, got ' + cloud.lifx[1].color.hue);
+await page.locator('.light:has-text("Sofa") .bri').fill('20'); await page.waitForTimeout(500); assert.equal(cloud.lifx[0].brightness, 0.2);
+await page.click('.light:has-text("Sofa") .sw'); await page.waitForTimeout(500); assert.equal(cloud.lifx[0].power, 'off');
+await page.click('.light:has-text("Sofa") .sw'); await page.waitForTimeout(1200); assert.equal(cloud.lifx[0].power, 'on');
+await page.click('[data-act=restore]'); await page.waitForTimeout(1500); assert.equal(cloud.lifx[0].brightness, 0.6); assert.equal(cloud.lifx[1].color.hue, 210);
+await tab('Effects'); await shot('7-effects'); await page.click('text=/^Start on/'); await page.waitForTimeout(1000); assert.equal(cloud.lifx[2].power, 'on'); await tab('Lights'); await shot('8-running');
+await page.click('[data-act=restore]'); await page.waitForTimeout(2500); assert.equal(cloud.lifx[2].power, 'off');
+await tab('Effects'); await page.click('.chips >> text="Prank"'); await page.click('text="10 sec"'); await page.click('text=/^Arm prank/'); await page.waitForSelector('#clock'); await page.waitForTimeout(500); await shot('9-prank');
+await page.waitForTimeout(11500); assert.equal(cloud.lifx[0].power, 'off'); assert.match(await page.textContent('.bar small'), /5 of 5 lights confirmed/);
+await page.reload(); await page.waitForSelector('[data-act=restore]'); await page.waitForTimeout(1500); await page.click('[data-act=restore]'); await page.waitForTimeout(2500); assert.equal(cloud.lifx[0].power, 'on'); assert.equal(cloud.lifx[2].power, 'off');
+assert.equal(await page.locator('.bar').count(), 0);
+await page.setViewportSize({ width: 340, height: 640 }); for (const t of ['Lights', 'Effects', 'Connect']) { await tab(t); await shot('narrow-' + t); }
+assert.deepEqual(errs, []); console.log('UI OK'); await br.close(); srv.close();

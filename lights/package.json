@@ -1,0 +1,13 @@
+{
+  "name": "houselights",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Smart light controller for iPhone, with a small relay for light makers whose APIs refuse browsers.",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev"
+  },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}
